@@ -39,22 +39,21 @@ input:focus{border-color:var(--ac)}
 #tx{background:none;border:1px solid #2a5;color:#7dffa0;border-radius:6px;width:30px;height:30px}
 .pw{position:relative}.pw input{padding-right:46px}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;padding:4px 8px}
 </style></head><body>
-<header><h1>QUIZ HUB <small id="st" style="font-size:11px;letter-spacing:0;opacity:.6;color:#fff"></small></h1><div class="hr" id="hr"></div></header>
+<header><h1>QUIZ HUB <small id="st" style="display:block;font-size:11px;letter-spacing:0;opacity:.75;color:#fff;word-break:break-word;max-width:60vw"></small></h1><div class="hr" id="hr"></div></header>
 <div id="term"><div class="tr" style="justify-content:space-between;margin-bottom:6px"><span>terminal</span><button id="tx" title="Close">✕</button></div><div id="out"></div><div class="tr">&gt;<input id="cmd" autocomplete="off" spellcheck="false"></div></div>
 <main id="app"></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
-window.__sbReady=new Promise(r=>{window.__sbRes=r});window.claude={use:()=>window.__sbReady};setTimeout(()=>window.__sbRes(null),8000);
-(async()=>{try{
-const sb=window.supabase.createClient("https://jtndfcorrymtdtoqcjt.supabase.co","sb_publishable_v9v5zr-vIU07VcYfKnGmRg_uvilafJG"),T='app_data';
-const t=await sb.from(T).select('id').limit(1);if(t.error)throw t.error;
-window.__sbRes({
-collection:p=>({get:async()=>{const{data,error}=await sb.from(T).select('data').eq('collection',p);if(error)throw error;return{docs:data.map(r=>({data:()=>r.data}))}}}),
-doc:p=>{const[c,i]=p.split('/');return{
-get:async()=>{const{data,error}=await sb.from(T).select('data').eq('collection',c).eq('id',i).maybeSingle();if(error)throw error;return{exists:!!data,data:()=>data&&data.data}},
-delete:async()=>{const{error}=await sb.from(T).delete().eq('collection',c).eq('id',i);if(error)throw error},
-set:async o=>{const{error}=await sb.from(T).upsert({collection:c,id:i,data:o,updated_at:new Date().toISOString()});if(error)throw error}}}})
-}catch(e){console.error('Supabase:',e);window.__sbRes(null)}})();
+const SB_URL="https://jtndfcorrrymtdtoqcjt.supabase.co",SB_KEY="sb_publishable_v9v5zr-vIU07VcYfKnGmRg_uvilafJG";
+window.__dbErr="";
+const rest=async(path,opt={})=>{const r=await fetch(SB_URL+"/rest/v1/app_data"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",...(opt.headers||{})}});if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw new Error(r.status+" "+m)}return r.status==204?null:r.json()};
+const eq=s=>encodeURIComponent(s);
+window.__sbReady=(async()=>{try{await rest("?select=id&limit=1");return{
+collection:p=>({get:async()=>({docs:(await rest("?select=data&collection=eq."+eq(p))).map(r=>({data:()=>r.data}))})}),
+doc:p=>{const[c,i]=p.split("/");return{
+get:async()=>{const d=await rest("?select=data&collection=eq."+eq(c)+"&id=eq."+eq(i));return{exists:d.length>0,data:()=>d[0]&&d[0].data}},
+delete:async()=>{await rest("?collection=eq."+eq(c)+"&id=eq."+eq(i),{method:"DELETE"})},
+set:async o=>{await rest("?on_conflict=collection,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({collection:c,id:i,data:o,updated_at:new Date().toISOString()})})}}}}}catch(e){window.__dbErr=String(e.message||e);return null}})();
+window.claude={use:()=>window.__sbReady};
 </script>
 <script>
 /* ===== EDIT HERE ===== */
@@ -151,6 +150,6 @@ let sig='';setInterval(()=>{const n=QUIZZES.map(q=>(Date.now()>=tOpen(q))+'/'+is
 document.querySelectorAll('.cd').forEach(e=>{const s=Math.max(0,Math.floor((+e.dataset.t-Date.now())/1000));e.textContent=Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')})},1000);
 /* boot */
 (async()=>{app.innerHTML='<div class="card" style="text-align:center;margin-top:12vh">Connecting…</div>';try{const pr=window.claude&&window.claude.use?window.claude.use('db'):null;if(pr)db=await pr}catch(e){}
-$('#st').textContent=db?'● database connected':'● local only';
+$('#st').textContent=db?'● database connected':'● local only'+(window.__dbErr?' — '+window.__dbErr:'');
 const s0=L('me');if(s0&&s0.name){me=s0.name;em=s0.email;if(db&&!await getAcc(hid(em))){me=null;em=null;S('me',null)}}head();me?home():login()})();
 </script></body></html>
